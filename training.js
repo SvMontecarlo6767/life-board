@@ -108,7 +108,7 @@ function show(which) { $('setup').hidden = which !== 'setup'; $('content').hidde
 function homeOnboard() { const o = $('onboard'), g = $('setup').querySelector('.g'); if (o && g && o.parentNode !== g) g.prepend(o) }
 let stvInit = false;
 function multiCtx() {
-  return { st: ST, todayKey: todayKey(), say, noAnim, importNode: $('onboard'), add: addAct, remove: removeAct, complete: completeAct, gym: { sessions: GYM, today: todayKey(), save: addGym, update: updateGym, remove: removeGym, muscles: ST.muscles || {}, setMuscles: async m => { ST.muscles = m; await saveSettings() }, rec: WREC, workouts: ST.workouts || [], setWorkouts: async w => { ST.workouts = w; await saveSettings() }, exopt: ST.exopt || {}, setExopt: async o => { ST.exopt = o; await saveSettings() } }, saveProfile: async o => { Object.assign(ST, o); await saveSettings(); renderAll() } };
+  return { st: ST, todayKey: todayKey(), say, noAnim, importNode: $('onboard'), add: addAct, remove: removeAct, complete: completeAct, reopen: reopenAct, gym: { sessions: GYM, today: todayKey(), save: addGym, update: updateGym, remove: removeGym, muscles: ST.muscles || {}, setMuscles: async m => { ST.muscles = m; await saveSettings() }, rec: WREC, workouts: ST.workouts || [], setWorkouts: async w => { ST.workouts = w; await saveSettings() }, exopt: ST.exopt || {}, setExopt: async o => { ST.exopt = o; await saveSettings() } }, saveProfile: async o => { Object.assign(ST, o); await saveSettings(); renderAll() } };
 }
 function renderMulti() {
   show('multi'); say(''); window.TrainingMulti.render($('mcontent'), R, multiCtx());
@@ -134,6 +134,13 @@ async function completeAct(id, o) {
   const keep = Object.assign({}, a);
   if (o.sport && C.SPORTS.includes(o.sport)) { a.sp = o.sport; a.sport = o.sport }
   a.focus = o.focus ? String(o.focus).slice(0, 40) : null; a.rpe = o.rpe ? Math.max(1, Math.min(10, +o.rpe)) : a.rpe; a.note = o.note ? String(o.note).trim().slice(0, 200) : null; a.ok = true;
+  try { await saveActs() } catch (e) { Object.assign(a, keep); throw e }
+  renderAll();
+}
+/* Falsch ergänzt: Whoop-Einheit wieder unter „Noch ergänzen“ öffnen */
+async function reopenAct(id) {
+  const a = ACTS.find(x => x.id === id); if (!a) throw new Error('Einheit nicht gefunden');
+  const keep = Object.assign({}, a); a.ok = false; a.focus = null;
   try { await saveActs() } catch (e) { Object.assign(a, keep); throw e }
   renderAll();
 }

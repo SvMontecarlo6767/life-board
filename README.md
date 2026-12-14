@@ -46,6 +46,10 @@ Laufanalyse nach dem „Training OS“-Prompt von felsr.com · Sport KI, im HUD-
 - **Bestwerte:** Klimmzüge (am Stück und mit Zusatzgewicht, aus dem Gym-Logbuch), 5 km und 10 km (passende Läufe, sonst aus dem schnellsten längeren Lauf hochgerechnet, dazu Prognose aus der Form).
 - Test: `node tools/browser/test_training_allround.mjs`.
 
+## Rückgängig (alle Reiter)
+Nach jedem eigenen Speichern erscheint unten links **↶ Rückgängig** (30 Minuten lang, ✕ blendet aus). Antippen → Nachfrage → alter Stand, Seite lädt neu; mehrmals möglich (15 Schritte, nur auf dem Gerät, auf dem du gespeichert hast). `lb-undo.js`, Test: `python3 tools/browser/test_undo.py`.
+Außerdem: im Gym-Editor „Workout:“ wechseln (z. B. Pull → Push) und im Logbuch bei Whoop-Einheiten der letzten 14 Tage **✎** (wieder unter „Noch ergänzen“).
+
 ## Gym-Logbuch (im Training, Ansicht „Allround“)
 - **Keine fertigen Vorlagen:** Du trägst deine Übungen selbst ein; sie erscheinen danach als antippbare Chips („Deine Übungen“). **Eigene Workouts:** Übungen zusammenstellen → „Als Workout speichern“; oben antippbar, unter „✎ Workouts“ umbenennen oder löschen, „Änderungen ins Workout übernehmen“ für neue Übungen. Gespeichert in `training/settings.workouts`. **Auslassen:** Übung heute nicht gemacht → „Auslassen“ (bleibt im Workout); Übungen eines Workouts ohne Sätze gelten beim Speichern ebenfalls als ausgelassen und stehen im Verlauf („Ausgelassen: …“).
 - **Nachträglich ändern:** „✎ Bearbeiten“ bei jeder Einheit unter „Letzte Einheiten“ und „✎ Doch noch ändern“ direkt nach dem Speichern öffnen die gespeicherte Einheit mit allen Sätzen (z. B. vergessene Übung ergänzen). „Änderungen speichern“ ersetzt sie – gleiche ID, Verknüpfungen (Whoop, Trainingsplan) bleiben, nichts doppelt; „Abbrechen“ lässt sie unverändert.

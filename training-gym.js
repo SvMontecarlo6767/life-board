@@ -285,6 +285,7 @@ function starter() {
 function editor(d) {
   const st = liveStats(), inDraft = new Set(d.ex.map(e => key(e.n))), known = G.A.ex.map(o => o.name), quick = G.A.ex.filter(o => !inDraft.has(o.key)).slice(0, 16);
   let h = '<div class="gedit">' + (d.edit ? '<div class="gediting info" style="margin:0 0 10px">✎ Du bearbeitest die gespeicherte Einheit vom ' + window.TrainingCore.fmt.date(d.date) + '. „Änderungen speichern“ ersetzt sie (nichts doppelt), „Abbrechen“ lässt sie wie sie war.</div>' : '') + '<div class="gtop"><b>' + (d.plan ? esc(d.plan) : 'Gym-Einheit') + '</b><span class="mu" id="gLive">' + st.sets + ' Sätze · ' + nf(st.vol) + ' kg Volumen</span></div>' + (d.link ? '<div class="mu" style="margin:4px 0 8px">⌚ Gehört zur Whoop-Einheit vom ' + window.TrainingCore.fmt.date(d.date) + ' – zählt nur einmal.</div>' : '');
+  if (G.ctx.workouts.length && d.ex.length) h += '<div class="gwsw"><span class="mu gsm">Workout:</span><div class="chips" role="group" aria-label="Workout wechseln">' + G.ctx.workouts.map(w => { const on = w.name === d.plan; return '<button type="button" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-a="wswitch" data-id="' + esc(w.id) + '">' + esc(w.name) + '</button>' }).join('') + '</div></div>';
   h += '<div class="grest" id="gRest">' + [60, 90, 120, 180].map(s => '<button type="button" class="chip" data-a="rest" data-s="' + s + '">' + (s >= 120 ? s / 60 + ' min' : s + ' s') + '</button>').join('') + '<span id="gRestT" class="grt" aria-live="off"></span></div>';
   d.ex.forEach((e, i) => {
     const o = G.A.byKey.get(key(e.n));
@@ -448,6 +449,11 @@ function bind() {
     if (!d) return;
     if (a === 'qadd') { addEx(d, b.dataset.n) }
     else if (a === 'wload') { const w = G.ctx.workouts.find(x => x.id === b.dataset.id); if (!w) return; w.ex.forEach(n => addSlot(d, n, w.alt)); d.wid = w.id; d.plan = w.name }
+    else if (a === 'wswitch') {   // falsches Workout erwischt: gespeicherte Einheit nur umbenennen, neuen Entwurf mit den richtigen Übungen füllen
+      const w = G.ctx.workouts.find(x => x.id === b.dataset.id); if (!w || w.name === d.plan) return;
+      if (d.edit) { d.plan = w.name; d.wid = null; G.msg = 'Heißt jetzt „' + w.name + '“, deine Sätze bleiben. Zum Übernehmen „Änderungen speichern“.' }
+      else { if (!confirm('Auf „' + w.name + '“ wechseln? Die Übungen im Entwurf werden ersetzt.')) return; G.draft = Object.assign(newDraft(w.name, w.ex, w.id, w.alt), { date: d.date, link: d.link || null, rpe: d.rpe, min: d.min, note: d.note, start: d.start }) }
+    }
     else if (a === 'skip') { d.ex[i].skip = !d.ex[i].skip }
     else if (a === 'var') { const e = d.ex[i], v = e.alts && e.alts[+b.dataset.v]; if (!v || key(v) === key(e.n)) return; switchVariant(e, v) }
     else if (a === 'valt') { G.vEdit = G.vEdit === i ? null : i }
