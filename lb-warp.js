@@ -12,7 +12,7 @@
 if(window.LBWarp)return;
 const root=document.documentElement;
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-const can=()=>root.getAttribute('data-theme')!=='jungle'&&!(window.LBUI&&LBUI.settings.perf)&&!reduced();
+const can=()=>!root.getAttribute('data-theme')&&!(window.LBUI&&LBUI.settings.perf)&&!reduced();
 const cssRgb=n=>{const v=getComputedStyle(root).getPropertyValue(n).trim().split(/\s+/).map(Number);return v.length===3&&v.every(x=>isFinite(x))?v:[58,215,255]};
 const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
 const DUR={card:[1150,900],nav:[500,620]};

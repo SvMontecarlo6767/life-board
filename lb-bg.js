@@ -12,7 +12,7 @@ const root=document.documentElement;
 const ST=()=>(window.LBUI&&LBUI.settings)||{};
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const phone=()=>{try{return matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<600}catch(e){return false}};
-const theme=()=>root.getAttribute('data-theme')==='jungle'?'jungle':'cockpit';
+const theme=()=>{const t=root.getAttribute('data-theme');return t==='jungle'||t==='glass'?t:'cockpit'};
 const SRC={t134:'vendor/three.r134.min.js?v=134',vanta:'vendor/vanta.net.min.js?v=0524',tsp:'vendor/tsparticles.slim.bundle.min.js?v=350',t150:'vendor/three.min.js?v=150',classic:'bg3d.js?v=4',space:'lb-space.js?v=9'};
 const loaded={};
 function load(src){
@@ -26,11 +26,13 @@ const hexNum=a=>parseInt(hex(a).slice(1),16);
 /* ---------- welcher Hintergrund? ---------- */
 const CHOICES={
   cockpit:[['auto','Automatisch'],['space','Weltraum'],['vanta','3D-Netz'],['classic','Klassik 3D'],['light','Leicht']],
+  glass:[['auto','Automatisch'],['aurora','Aurora'],['still','Ruhig']],
   jungle:[['auto','Automatisch'],['fireflies','Glühwürmchen'],['leaves','Blätter'],['classic','Klassik 3D']]
 };
 function slow(){try{return localStorage.getItem('lb_bgslow')==='1'}catch(e){return false}}
 function wanted(){
   const s=ST();if(s.perf||reduced())return 'none';
+  if(theme()==='glass'){const m=s.bgg||'auto';return m==='auto'?(slow()?'still':'aurora'):m}
   if(theme()==='jungle'){const m=s.bgj||'auto';return m==='auto'?'fireflies':m}
   const m=s.bgc||'auto';if(m!=='auto')return m;
   return 'space';
@@ -105,6 +107,19 @@ FX.leaves=()=>{const few=phone();
   return particles({particles:{number:{value:few?12:20},shape:{type:'image',options:{image:['#5fae4e','#7cc35a','#9ad06a','#c9b85a','#4f9a5c'].map(c=>({src:leaf(c),width:32,height:32}))}},
     size:{value:{min:9,max:16}},opacity:{value:{min:.5,max:.85}},rotate:{value:{min:0,max:360},direction:'random',animation:{enable:true,speed:5}},
     move:{enable:true,speed:{min:.5,max:1.1},direction:'bottom',straight:false,drift:{min:-.5,max:.5},outModes:{default:'out'}}}})};
+/* Aurora Glas: weiche Farbfelder in den Reiterfarben, Körnung, leichte Parallaxe (Zeiger/Neigung); „Ruhig“ = dieselbe Szene ohne Bewegung */
+FX.aurora=async(still)=>{
+  const el=layer();el.classList.add('au');if(still)el.classList.add('still');
+  el.innerHTML='<div class="au-in"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i></div><i class="au-grain"></i>';
+  const inn=el.firstChild;let raf=0,px=0,py=0;
+  const put=()=>{raf=0;inn.style.transform='translate3d('+(px*-22).toFixed(1)+'px,'+(py*-16).toFixed(1)+'px,0)';root.style.setProperty('--hlx',(50+px*42).toFixed(1)+'%')};
+  const move=(x,y)=>{px=Math.max(-1,Math.min(1,x));py=Math.max(-1,Math.min(1,y));if(!raf)raf=requestAnimationFrame(put)};
+  const onPtr=e=>{if(e.pointerType==='mouse')move(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1)};
+  const onTilt=e=>{if(ST().tilt&&e.gamma!=null)move(e.gamma/30,(e.beta-45)/30)};
+  if(!still){addEventListener('pointermove',onPtr,{passive:true});addEventListener('deviceorientation',onTilt,{passive:true})}
+  return{el,recolor(){},destroy(){removeEventListener('pointermove',onPtr);removeEventListener('deviceorientation',onTilt);if(raf)cancelAnimationFrame(raf);root.style.removeProperty('--hlx');el.remove()}};
+};
+FX.still=()=>FX.aurora(true);
 /* Klassik: der bisherige 3D-Hintergrund (bg3d.js, eigenes three.js) */
 FX.classic=async()=>{
   let cv=document.getElementById('lb-bg');
@@ -132,6 +147,7 @@ async function apply(){
     requestAnimationFrame(()=>requestAnimationFrame(()=>fx.el.classList.add('on')));
     if(old.fx&&old.fx.el!==fx.el)retire(old);
     if(used==='vanta'&&(ST().bgc||'auto')==='auto')probe(my);
+    if(used==='aurora'&&(ST().bgg||'auto')==='auto')probe(my);
   }catch(e){}
 }
 /* Auto-Modus: läuft Vanta flüssig? Sonst dauerhaft die leichte Variante */

@@ -155,7 +155,7 @@ Eigener Kalender im Life Board (keine Verbindung zu Google/Apple). Ansichten: **
 - Rechenkern: `calendar-core.js` (Tests: `node tools/test-calendar.mjs`), Speicher/Erinnerungen: `calendar-store.js`, Browsertest: `tools/browser/test_calendar.py <Ordner> [ipad|phone|all]`.
 
 ## Designs (Zahnrad → „Design“)
-- Zwei Designs: **Cockpit** (Standard) und **Dschungel**. Ein Design ändert **nur Farben, Hintergrund und Formen**; Seiten, Knöpfe, Graphen, Vollbild und Statistiken sind identisch.
+- Drei Designs: **Cockpit** (Standard), **Dschungel** und **Aurora Glas** (dunkles Milchglas über weichen Farbfeldern in der Reiterfarbe, ohne Motiv: dünne große Ziffern, Glanzkante, Körnung; Pillen-Knöpfe). Ein Design ändert **nur Farben, Hintergrund und Formen**; Seiten, Knöpfe, Graphen, Vollbild und Statistiken sind identisch.
 - Wechsel mit weichem Überblenden (View Transitions, Safari/iOS ab 18; sonst kurzes Farbüberblenden; im Performance-Modus oder bei „Bewegung reduzieren“ sofort). Die Wahl steht in `lb_ui.theme` (localStorage + Firestore `settings/main.ui`) und wird vor dem ersten Zeichnen gesetzt (kleines Skript vor `theme.css`), damit nichts flackert.
 - Technik: `theme.js` (`THEMES`: Name, Farbmuster, Akzent je Reiter), `theme.css` (Block `html[data-hud][data-theme="id"]` überschreibt nur Variablen und einige Restflächen), `lb-bg.js` (Hintergrund je Design, siehe unten).
 - **Neues Design:** in `THEMES` eintragen, in `theme.css` einen Block für `data-theme="id"` ergänzen, fertig. Ein Knopf im Zahnrad entsteht automatisch.
@@ -163,6 +163,7 @@ Eigener Kalender im Life Board (keine Verbindung zu Google/Apple). Ansichten: **
 
 ## Animierte Hintergründe (Zahnrad → „Hintergrund“, `lb-bg.js`)
 - **Cockpit:** Automatisch = **Weltraum** (siehe unten), **3D-Netz** (Vanta NET in der Reiterfarbe), **Klassik 3D** (bisheriger Hintergrund `bg3d.js`), **Leicht** (tsParticles-Netz).
+- **Aurora Glas:** Automatisch = **Aurora** (fünf langsam driftende Farbfelder in den Reiterfarben, Körnung, leichte Parallaxe per Maus oder Geräteneigung; die Glanzkante der Karten wandert mit). Läuft es unter ~40 fps, schaltet Automatisch dauerhaft auf **Ruhig** (dieselbe Szene ohne Bewegung, `lb_bgslow`). Wahl in `lb_ui.bgg`.
 - **Dschungel:** Automatisch = **Glühwürmchen**, **Blätter** (fallend), **Klassik 3D**. Wahl je Design in `lb_ui.bgc` / `lb_ui.bgj`.
 - Weltraum misst nach dem Start kurz die Bildrate und senkt bei Ruckeln (unter 38 fps) nur die Auflösung; fällt WebGL aus, kommt „Leicht“.
 - Jede Ebene liegt hinter allem (`z-index:-1`, `pointer-events:none`), Wechsel blendet weich über. Performance-Modus oder „Bewegung reduzieren“: kein animierter Hintergrund, nur der ruhige CSS-Verlauf. Versteckter Tab: Pause. Lädt eine Bibliothek nicht: ebenfalls der Verlauf.

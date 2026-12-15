@@ -27,6 +27,9 @@ const curTab=()=>TABS.find(t=>t.file===fileOf())||TABS[0];
    Neues Design: hier eintragen + in theme.css einen Block html[data-hud][data-theme="id"]{...} ergänzen. Funktionen bleiben unberührt. */
 const THEMES={
   cockpit:{id:'cockpit',name:'Cockpit',sw:['#3ad7ff','#7896ff'],meta:'#04080f'},
+  glass:{id:'glass',name:'Aurora Glas',sw:['#9b7bff','#35e0c8'],meta:'#07060f',
+    tabs:{hub:[[150,120,255],[53,224,200]],checkin:[[255,170,110],[255,110,190]],kalender:[[255,205,110],[255,130,150]],
+      recovery:[[70,235,190],[120,170,255]],training:[[255,100,140],[255,170,90]],muster:[[120,215,255],[190,130,255]]}},
   jungle:{id:'jungle',name:'Dschungel',sw:['#6fe39a','#d8e86a'],meta:'#050d08',
     tabs:{hub:[[110,225,140],[205,235,105]],checkin:[[255,196,92],[255,140,80]],kalender:[[240,205,90],[225,140,70]],
       recovery:[[60,222,165],[130,232,120]],training:[[255,112,80],[255,172,70]],muster:[[120,228,210],[190,232,120]]}}
@@ -35,7 +38,7 @@ const themeOf=()=>THEMES[S.theme]||THEMES.cockpit;
 const trgb=t=>{const x=themeOf().tabs&&themeOf().tabs[t.id];return x?x[0]:t.rgb};
 const trgb2=t=>{const x=themeOf().tabs&&themeOf().tabs[t.id];return x?x[1]:t.rgb2};
 /* ---------- Einstellungen (localStorage + Firestore best effort) ---------- */
-const DEF={perf:false,sounds:true,tilt:false,fps:false,theme:'cockpit',bgc:'auto',bgj:'auto'};
+const DEF={perf:false,sounds:true,tilt:false,fps:false,theme:'cockpit',bgc:'auto',bgj:'auto',bgg:'auto'};
 let S=Object.assign({},DEF);
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('lb_ui')||'{}'))}catch(e){}
 const listeners=[];
@@ -43,6 +46,7 @@ function applyTheme(){
   const th=themeOf();
   if(th.id==='cockpit')root.removeAttribute('data-theme');else root.setAttribute('data-theme',th.id);
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=th.meta;
+  if(th.id==='glass'&&!document.getElementById('lb-fonts3')){const l=document.createElement('link');l.id='lb-fonts3';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap';document.head.append(l)}
   if(th.id==='jungle'&&!document.getElementById('lb-fonts2')){const l=document.createElement('link');l.id='lb-fonts2';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&display=swap';document.head.append(l)}
 }
 function applySettings(){
@@ -80,7 +84,7 @@ const SND={tap:[[880,.04,.05]],on:[[440,.08,.07],[660,.08,.07],[990,.12,.08]],ok
 function sound(name){
   if(!S.sounds)return;const a=audio();if(!a)return;
   if(name==='warp'||name==='warpS'){warpSound(a,name==='warpS');return}
-  if(root.getAttribute('data-theme')!=='jungle'&&SCI[name]){sci(a,SCI[name]);return}   // Cockpit: Sci-Fi-Klänge, Dschungel: bisherige Töne
+  if(!root.getAttribute('data-theme')&&SCI[name]){sci(a,SCI[name]);return}   // Cockpit: Sci-Fi-Klänge, Dschungel: bisherige Töne
   let t=a.currentTime+.005;
   (SND[name]||SND.tap).forEach(([f,d,v])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);t+=d*.85});
@@ -142,18 +146,19 @@ function buildNav(){
   panel.querySelectorAll('.lb-th').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);sound('ok')});
   paintBg();
   panel.querySelector('#lb-bgsel').addEventListener('click',e=>{const b=e.target.closest('[data-bg]');if(!b)return;
-    const k=themeOf().id==='jungle'?'bgj':'bgc';if(b.dataset.bg==='auto'&&window.LBBG)LBBG.resetProbe();setSetting(k,b.dataset.bg);paintBg();sound('ok')});
+    const k=bgKey();if(b.dataset.bg==='auto'&&window.LBBG)LBBG.resetProbe();setSetting(k,b.dataset.bg);paintBg();sound('ok')});
   const h=nav.getBoundingClientRect().height;if(h)root.style.setProperty('--navh',Math.ceil(h)+'px');
   // Whoop-Verbindung, Sicherung und „Als App aufs iPad“ stehen im Zahnrad (lb-account.js, alle Seiten mit Anmeldung)
   if(typeof auth!=='undefined'&&typeof fs!=='undefined')loadScript('lb-account.js?v=1').catch(()=>{});
 }
 /* ---------- Hintergrund-Auswahl je Design (Knöpfe im Einstellungs-Panel) ---------- */
-const BGS={cockpit:[['auto','Automatisch'],['space','Weltraum'],['vanta','3D-Netz'],['classic','Klassik 3D'],['light','Leicht']],jungle:[['auto','Automatisch'],['fireflies','Glühwürmchen'],['leaves','Blätter'],['classic','Klassik 3D']]};
+const bgKey=()=>({jungle:'bgj',glass:'bgg'})[themeOf().id]||'bgc';
+const BGS={glass:[['auto','Automatisch'],['aurora','Aurora'],['still','Ruhig']],cockpit:[['auto','Automatisch'],['space','Weltraum'],['vanta','3D-Netz'],['classic','Klassik 3D'],['light','Leicht']],jungle:[['auto','Automatisch'],['fireflies','Glühwürmchen'],['leaves','Blätter'],['classic','Klassik 3D']]};
 function paintBg(){
   const box=document.getElementById('lb-bgsel');if(!box)return;
-  const j=themeOf().id==='jungle',cur=S[j?'bgj':'bgc']||'auto';
-  box.innerHTML='<div class="thl">Hintergrund<small>'+(j?'Automatisch: Glühwürmchen':'Automatisch: Weltraum, Stimmung nach deiner Recovery-Zone')+'. Im Performance-Modus aus.</small></div><div class="thg">'+
-    BGS[j?'jungle':'cockpit'].map(([id,n])=>'<button class="lb-th lb-bgo" data-bg="'+id+'" aria-pressed="'+(id===cur)+'">'+n+'</button>').join('')+'</div>';
+  const id=themeOf().id,j=id==='jungle',cur=S[bgKey()]||'auto';
+  box.innerHTML='<div class="thl">Hintergrund<small>'+(id==='glass'?'Automatisch: Aurora, fällt bei Ruckeln auf Ruhig zurück':j?'Automatisch: Glühwürmchen':'Automatisch: Weltraum, Stimmung nach deiner Recovery-Zone')+'. Im Performance-Modus aus.</small></div><div class="thg">'+
+    BGS[id].map(([id,n])=>'<button class="lb-th lb-bgo" data-bg="'+id+'" aria-pressed="'+(id===cur)+'">'+n+'</button>').join('')+'</div>';
 }
 /* ---------- Design wechseln: weich überblenden (View Transitions, sonst kurzes Farbüberblenden) ---------- */
 function refreshThemeUI(){
@@ -226,7 +231,7 @@ function loadScript(src){return new Promise((res,rej)=>{const s=document.createE
 let bgStarted=false;
 async function bg(){
   if(bgStarted||S.perf)return;bgStarted=true;
-  try{await loadScript('lb-bg.js?v=8')}catch(e){bgStarted=false}   // wählt je Design den Hintergrund (Vanta, tsParticles oder Klassik 3D)
+  try{await loadScript('lb-bg.js?v=9')}catch(e){bgStarted=false}   // wählt je Design den Hintergrund (Vanta, tsParticles oder Klassik 3D)
 }
 /* ---------- Start ---------- */
 const API={TABS,THEMES,setTheme,get settings(){return S},setSetting,onSettings:f=>listeners.push(f),sound,countUp,
@@ -236,11 +241,11 @@ window.LBUI=API;
 function start(){
   if(!root.hasAttribute('data-hud'))root.setAttribute('data-hud','');
   fonts();buildNav();accentIn(curTab());transitions();
-  loadScript('lb-warp.js?v=4').catch(()=>root.classList.remove('lb-arrive'));   // Warp-Flug: Abflug und Ankunft
+  loadScript('lb-warp.js?v=5').catch(()=>root.classList.remove('lb-arrive'));   // Warp-Flug: Abflug und Ankunft
   // Cockpit bei voller Leistung: Zahlen zählen hoch, Graphen zeichnen sich (lb-fx.js); 3D-Objekte auf den Hub-Karten (lb-data.js + lb-obj3d.js)
-  let fx3=false;const fx=()=>{if(fx3||root.getAttribute('data-theme')==='jungle'||S.perf||matchMedia('(prefers-reduced-motion: reduce)').matches)return;fx3=true;
-    loadScript('lb-fx.js?v=2').catch(()=>{});
-    if(document.getElementById('hub')&&typeof auth!=='undefined')loadScript('lb-data.js?v=3').then(()=>loadScript('lb-obj3d.js?v=3')).catch(()=>{})};
+  let fx3=false;const fx=()=>{if(fx3||root.getAttribute('data-theme')||S.perf||matchMedia('(prefers-reduced-motion: reduce)').matches)return;fx3=true;
+    loadScript('lb-fx.js?v=3').catch(()=>{});
+    if(document.getElementById('hub')&&typeof auth!=='undefined')loadScript('lb-data.js?v=3').then(()=>loadScript('lb-obj3d.js?v=4')).catch(()=>{})};
   fx();listeners.push(()=>fx());window.addEventListener('lb-theme',fx);
   requestAnimationFrame(()=>root.classList.add('lb-ready'));
   setTimeout(reveal,60);

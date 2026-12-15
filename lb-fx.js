@@ -14,7 +14,7 @@
 if(window.LBFx)return;
 const root=document.documentElement;
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-const on=()=>root.getAttribute('data-theme')!=='jungle'&&!(window.LBUI&&LBUI.settings.perf)&&!reduced()&&(!navigator.webdriver||window.__lbFxTest);
+const on=()=>!root.getAttribute('data-theme')&&!(window.LBUI&&LBUI.settings.perf)&&!reduced()&&(!navigator.webdriver||window.__lbFxTest);
 const SKIP='#lb-nav,#lb-set,#gf,button,input,select,textarea,option,.lb-o3,.lb-warp,script,style';
 const done=new WeakSet();
 /* ---------- 1) Zahlen ---------- */
@@ -99,8 +99,8 @@ function start(){
 /* ---------- 3) Graph-Vollbild ---------- */
 function graphFull(){
   const css=document.createElement('style');css.id='lb-fx-css';
-  css.textContent='html[data-hud]:not([data-theme="jungle"]):not([data-perf]) #gf .gf-draw{animation-duration:1.8s!important;animation-timing-function:cubic-bezier(.35,0,.2,1)!important}'+
-    'html[data-hud]:not([data-theme="jungle"]):not([data-perf]) #gf .gf-grow rect{animation-duration:.8s!important}';
+  css.textContent='html[data-hud]:not([data-theme]):not([data-perf]) #gf .gf-draw{animation-duration:1.8s!important;animation-timing-function:cubic-bezier(.35,0,.2,1)!important}'+
+    'html[data-hud]:not([data-theme]):not([data-perf]) #gf .gf-grow rect{animation-duration:.8s!important}';
   document.head.append(css);
   // Beim Öffnen zeichnet das Vollbild die Kurve oft gleich ein zweites Mal (Größe stellt sich ein) – dann ohne Animation.
   // Deshalb hier: jede neu gezeichnete Kurve der ersten 2 s läuft an der Stelle weiter, an der der Aufbau gerade ist.

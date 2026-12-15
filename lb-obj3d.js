@@ -13,7 +13,7 @@
 if(window.LBObj)return;
 const root=document.documentElement;
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-const active=()=>root.getAttribute('data-theme')!=='jungle'&&!(window.LBUI&&LBUI.settings.perf)&&!reduced();
+const active=()=>!root.getAttribute('data-theme')&&!(window.LBUI&&LBUI.settings.perf)&&!reduced();
 let T=null;const items=new Set();let hooked=null;
 /* ---------- Hilfen ---------- */
 const col=(rgb,k)=>new T.Color(rgb[0]/255*(k||1),rgb[1]/255*(k||1),rgb[2]/255*(k||1));

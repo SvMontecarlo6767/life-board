@@ -14,7 +14,7 @@ const root=document.documentElement,$=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ST=()=>(window.LBUI&&LBUI.settings)||{};
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-const active=()=>root.getAttribute('data-theme')!=='jungle'&&!ST().perf&&!reduced();
+const active=()=>!root.getAttribute('data-theme')&&!ST().perf&&!reduced();
 const tabRgb=id=>{const t=window.LBUI&&LBUI.TABS.find(x=>x.id===id);return t?t.rgb:null};
 /* ---------- Karten ---------- */
 const CARDS=[   // wichtigste zuerst: Check-in, Training, Recovery

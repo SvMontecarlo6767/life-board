@@ -1,4 +1,4 @@
-"""Design-Umschalter: Cockpit <-> Dschungel. Prüft: Umschalten per Zahnrad, Speicherung, Reiterfarben, keine Konsolenfehler,
+"""Design-Umschalter: Cockpit <-> Dschungel <-> Aurora Glas. Prüft: Umschalten per Zahnrad, Speicherung, Reiterfarben, keine Konsolenfehler,
 kein Seitwärtsscroll, Graph-Vollbild funktioniert unverändert. Aufruf: python3 tools/browser/test_theme.py <Ordner>"""
 import re, json, sys, os, math, threading, http.server, socketserver, functools, datetime
 from playwright.sync_api import sync_playwright
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         acc0=pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()")
         pg.screenshot(path=f'{out}/recovery-cockpit-{w}.png')
         pg.click('#lb-gear'); pg.wait_for_selector('#lb-set .lb-th[data-th=jungle]')
-        check(pg.evaluate("document.querySelectorAll('#lb-set .lb-th[data-th]').length")==2,'Zahnrad zeigt zwei Designs')
+        check(pg.evaluate("document.querySelectorAll('#lb-set .lb-th[data-th]').length")==3,'Zahnrad zeigt drei Designs')
         pg.click('#lb-set .lb-th[data-th=jungle]'); pg.wait_for_timeout(1200)
         check(pg.evaluate("document.documentElement.getAttribute('data-theme')")=='jungle','Klick setzt data-theme=jungle')
         acc1=pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()")
