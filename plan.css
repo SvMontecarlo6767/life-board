@@ -148,3 +148,7 @@ html[data-perf] .pn-day.today.zoned,html[data-perf] #planCard button.pn-done.pn-
 .pn-loadtxt.l0{border-left-color:#4ee3a0}.pn-loadtxt.l1{border-left-color:#ffc15a}.pn-loadtxt.l2{border-left-color:#ff8a5c}.pn-loadtxt.l3{border-left-color:#ff5c6c}
 .pn-loadtxt.l0 b{color:#4ee3a0}.pn-loadtxt.l1 b{color:#ffc15a}.pn-loadtxt.l2 b{color:#ff8a5c}.pn-loadtxt.l3 b{color:#ff5c6c}
 .pn-own{border-left-color:rgb(var(--k,var(--acc)))}
+/* Frühere Tage der Woche ansehen/abhaken (Wochenliste beginnt am Montag) */
+.pn-earlier{align-items:center;gap:8px;margin:2px 0 4px}
+.pn-earlier .pn-d{margin-left:auto;font-size:12px}
+.pn-day.past:not(.open) .pn-dw b{opacity:.85}

@@ -56,7 +56,7 @@ def run(p,w,h,tag,theme=None):
     ck(t+'Plan steht oben im Training (vor den Abschnitten)',pg.evaluate("document.getElementById('planCard').compareDocumentPosition(document.getElementById('mcontent'))&4")>0)
     ck(t+'Bestehende Allround-Ansicht läuft weiter',pg.is_visible('#mcontent') and pg.is_visible('#mSave'))
     ck(t+'Startplan-Hinweis, nichts gespeichert','Startplan übernehmen' in txt and not any('/plan/' in k for k in pg.evaluate('window.__store')))
-    ck(t+'Woche: 7 Tage ab heute, heute offen',pg.locator('#planCard .pn-day').count()==7 and pg.get_attribute('#planCard .pn-day.open','data-day')=='2026-11-05')
+    ck(t+'Woche: ab Montag dieser Woche bis 6 Tage nach heute (Do → 10 Tage), heute offen',pg.locator('#planCard .pn-day').count()==10 and pg.locator('#planCard .pn-day.past').count()==3 and pg.get_attribute('#planCard .pn-day.open','data-day')=='2026-11-05')
     ck(t+'Heute = Donnerstag mit Haltung, evtl. Zone 2','Haltungsübungen + Zone-2-Spin / nichts' in txt and 'Anpassen und Abhaken geht, sobald' in txt,txt[:300])
     ck(t+'Pull aus deinem Gym-Workout vorbelegt (nur gelesen)',pg.evaluate("LBPlan.state.cur.units.find(u=>u.id==='pull').ex.map(e=>e.n).join()")=='Klimmzüge,Face Pulls,Hanging Leg Raise' and pg.evaluate("JSON.stringify(window.__store['users/u1/training/settings'].workouts)")==json.dumps(SEED['users/u1/training/settings']['workouts'],separators=(',',':'),ensure_ascii=False))
     ck(t+'Kein seitliches Scrollen',noscroll(pg))
@@ -129,6 +129,7 @@ def run(p,w,h,tag,theme=None):
     monday(b,w,h,t,theme)
     gymflow(b,w,h,t,theme)
     week2(b,w,h,t,theme)
+    pastdays(b,w,h,t,theme)
     b.close()
 def gymflow(b,w,h,t,theme=None):
     t=t[:-2]+'/Gym] '
@@ -218,6 +219,32 @@ def week2(b,w,h,t,theme=None):
     ck(t+'Check-in: keine JS-Fehler',not errs,errs[:3])
     ctx.close()
 VER=json.loads(subprocess.check_output(['node','-e',"const P=require('./plan-core.js');console.log(JSON.stringify(Object.assign(P.seed([]),{from:'2026-11-05',at:1})))"],cwd=root))
+def pastdays(b,w,h,t,theme=None):
+    t=t[:-2]+'/Vergangene Tage] '
+    ctx=ctx_for(b,w,h,{'users/u1/plan/v_2026-11-02':VER},theme)
+    pg=ctx.new_page(); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())
+    pg.clock.set_fixed_time('2026-11-05T09:00:00+01:00')   # Donnerstag
+    pg.goto(URL); pg.wait_for_function('window.__planReady===true',timeout=20000); pg.wait_for_timeout(300)
+    ck(t+'Montag und Dienstag (vergangen) stehen in der Liste',pg.locator('#planCard [data-day="2026-11-02"].past').count()==1 and pg.locator('#planCard [data-day="2026-11-04"].past').count()==1 and 'Gestern' in pg.inner_text('#planCard [data-day="2026-11-04"] .pn-dw'))
+    pg.tap('#planCard [data-a=dopen][data-k="2026-11-02"]')
+    ck(t+'Vergangener Tag: Erledigt-Knopf, Zusatz- und eigene Einheit möglich',pg.locator('#planCard [data-day="2026-11-02"] [data-a=udone]').count()>=1 and pg.locator('#planCard [data-day="2026-11-02"] select[data-a=xadd]').count()==1 and pg.locator('#planCard [data-day="2026-11-02"] [data-a=oopen]').count()==1)
+    n0=pg.inner_text('#planCard .pn-wkt b')
+    pg.tap('#planCard [data-day="2026-11-02"] [data-a=udone][data-u=beine]'); settle(pg)
+    d=pg.evaluate('window.__store').get('users/u1/plan/t_2026-11-02',{})
+    ck(t+'Montag nachträglich abgehakt und gespeichert',any(x['u']=='beine' for x in d.get('done',[])) and '✓ erledigt' in pg.inner_text('#planCard [data-day="2026-11-02"]'),d.get('done'))
+    ck(t+'Wochenzähler zählt den nachgetragenen Tag mit',pg.inner_text('#planCard .pn-wkt b')!=n0 and pg.inner_text('#planCard .pn-wkt b').startswith('1 von'),(n0,pg.inner_text('#planCard .pn-wkt b')))
+    pg.tap('#planCard [data-a=dopen][data-k="2026-11-04"]'); pg.wait_for_timeout(150)
+    pg.select_option('#planCard select[data-a=xadd][data-k="2026-11-04"]','z2'); settle(pg)
+    d=pg.evaluate('window.__store').get('users/u1/plan/t_2026-11-04',{})
+    ck(t+'Zusätzliche Einheit an einem früheren Tag gespeichert',d.get('extra')==['z2'] and any(x['u']=='z2' for x in d.get('done',[])),d.get('extra'))
+    pg.tap('#planCard [data-a=earlier]'); pg.wait_for_timeout(200)
+    ck(t+'Frühere Woche anzeigen: 7 Tage mehr',pg.locator('#planCard .pn-day').count()==17 and pg.locator('#planCard [data-day="2026-10-26"]').count()==1)
+    pg.tap('#planCard [data-a=earlier0]'); pg.wait_for_timeout(200)
+    ck(t+'Frühere Wochen ausblenden: wieder 10 Tage',pg.locator('#planCard .pn-day').count()==10)
+    sm=small_targets(pg); ck(t+'Touch-Ziele groß genug',not sm,sm[:3]); ck(t+'Kein seitliches Scrollen',noscroll(pg))
+    pg.screenshot(path=f'{shots}/plan_{t.strip("[] ").replace("/","_").replace(" ","_")}.png')
+    ck(t+'Keine JS-Fehler',not errs,errs[:3])
 def monday(b,w,h,t,theme=None):
     t=t[:-2]+'/Montag] '
     WH={'2026-11-09':{'recovery':{'score':{'recovery_score':22}},'sleep':{'start':'2026-11-08T22:05:00Z','end':'2026-11-09T06:00:00Z','tz':'+01:00','nap':False,'score':{'sleep_performance_percentage':88}}},'2026-11-08':{'cycle':{'score':{'strain':9.1}}}}

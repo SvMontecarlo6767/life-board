@@ -8,7 +8,7 @@
 const P = window.PlanCore, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { base: '', versions: [], cur: null, draft: null, dirty: false, edit: false, tab: 'week', unit: null, set: P.cleanSettings({}), seeded: false, viewV: null, msg: '', err: false, busy: false, loaded: false,
-  days: {}, hist: {}, gym: [], adj: null, open: undefined, ux: new Set(), tmsg: {}, whoop: {}, whoopOk: false, whoopWait: null };
+  days: {}, hist: {}, back: 0, gym: [], adj: null, open: undefined, ux: new Set(), tmsg: {}, whoop: {}, whoopOk: false, whoopWait: null };
 const WORKER = 'https://life-board-whoop.momo-haskamp.workers.dev';   // derselbe Worker wie im Training (nur lesen: /data)
 const todayKey = () => P.berlinKey(Date.now());
 const compact = () => { const h = $('planCard'); return !!(h && h.dataset.mode === 'compact') };
@@ -51,10 +51,13 @@ async function loadWhoop(u) {
   const get = async (f, t) => { const tok = await u.getIdToken(), r = await fetch(WORKER + '/data?from=' + f + '&to=' + t, { headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw new Error('Whoop ' + r.status); return r.json() };
   try { S.whoop = await LBWhoop.load({ uid: u.uid, from, to, fetch: get }) || {}; S.whoopOk = true } catch (e) { S.whoop = {}; S.whoopOk = false }
 }
-/* Gym-Einheiten von heute (training/gym_JJJJ) – nur lesen, nie schreiben */
+/* Gym-Einheiten der letzten 90 Tage (training/gym_JJJJ) – nur lesen, nie schreiben */
 async function loadGym() {
-  const k = todayKey();
-  try { const g = await fs.doc(S.base + '/training/gym_' + k.slice(0, 4)).get(); S.gym = ((g.exists && (g.data() || {}).list) || []).filter(o => o && o.d === k).map(o => ({ id: o.i, date: o.d, plan: o.p || '', skip: Array.isArray(o.k) ? o.k : [], ex: (o.e || []).map(e => ({ n: e.n, s: e.s || [] })) })) } catch (e) { S.gym = [] }
+  const k = todayKey(), from = P.addDays(k, -90), out = [];
+  for (const y of [...new Set([from.slice(0, 4), k.slice(0, 4)])]) {
+    try { const g = await fs.doc(S.base + '/training/gym_' + y).get(); ((g.exists && (g.data() || {}).list) || []).filter(o => o && o.d >= from && o.d <= k).forEach(o => out.push({ id: o.i, date: o.d, plan: o.p || '', skip: Array.isArray(o.k) ? o.k : [], ex: (o.e || []).map(e => ({ n: e.n, s: e.s || [] })) })) } catch (e) {}
+  }
+  S.gym = out;
 }
 /* Neuer Gym-Eintrag passt zu einer geplanten Einheit: Verknüpfung im Tagesdokument festhalten (nur plan/, der Gym-Eintrag bleibt unberührt) */
 function autoLink() {
@@ -204,15 +207,18 @@ function overview() {
   if (S.seeded) h += compact() ? '<div class="pn-info">Dein Startplan ist noch nicht übernommen. Im Training prüfen und übernehmen.</div>' : '<div class="pn-info">Das ist dein Startplan aus deinen Angaben. Noch nicht gespeichert. Prüf ihn kurz und übernimm ihn, dann gilt er ab heute.<div class="btns"><button type="button" class="primary" data-a="adopt">Startplan übernehmen</button><button type="button" data-a="edit">Erst anpassen</button></div></div>';
   h += weekBar();
   const F = S.whoopWait ? null : P.facts(S.whoop, t), zn = F && F.rec != null ? P.zone(F.rec, S.set.rules.a) : null;
-  const vs = [], mins = []; for (let i = 0; i < 7; i++) { const v = viewAt(P.addDays(t, i)); vs.push(v); mins.push(v.slots.reduce((n, x) => n + (x.unit && !x.skip ? (x.min != null ? x.min : x.unit.min || P.slotMin(x)) : 0), 0) + v.own.reduce((n, o) => n + (o.min || (o.whoop && o.whoop.min) || 0), 0)) }
+  /* Fenster: ab Montag dieser Woche (S.back = so viele Wochen früher) bis 6 Tage nach heute – vergangene Tage lassen sich genauso abhaken und ergänzen */
+  const keys = [], first = P.addDays(P.addDays(t, -P.wdOf(t)), -7 * S.back), last = P.addDays(t, 6); for (let k = first; k <= last; k = P.addDays(k, 1)) keys.push(k);
+  const vs = [], mins = []; for (let i = 0; i < keys.length; i++) { const v = viewAt(keys[i]); vs.push(v); mins.push(v.slots.reduce((n, x) => n + (x.unit && !x.skip ? (x.min != null ? x.min : x.unit.min || P.slotMin(x)) : 0), 0) + v.own.reduce((n, o) => n + (o.min || (o.whoop && o.whoop.min) || 0), 0)) }
   const maxMin = Math.max(60, ...mins);
+  h += '<div class="pn-row pn-earlier"><button type="button" data-a="earlier">‹ Frühere Woche anzeigen</button>' + (S.back ? '<button type="button" class="txt" data-a="earlier0">Frühere Wochen ausblenden</button>' : '') + '<span class="mu pn-d">ab ' + fmtD(first) + '</span></div>';
   h += '<div class="pn-days">';
-  for (let i = 0; i < 7; i++) {
-    const k = P.addDays(t, i), v = vs[i], isOpen = open === k, live = v.slots.filter(x => x.unit && !x.skip);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i], v = vs[i], isT = k === t, isOpen = open === k, live = v.slots.filter(x => x.unit && !x.skip);
     const cols = live.map(x => 'rgb(' + kst(x.unit.kind)[0] + ')').concat(v.own.map(o => 'rgb(' + kst(o.kind)[0] + ')')), stripe = cols.length ? (cols.length === 1 ? cols[0] : 'linear-gradient(' + cols.map((c, j) => c + ' ' + (j * 100 / cols.length) + '% ' + ((j + 1) * 100 / cols.length) + '%').join(',') + ')') : 'transparent';
-    const hard = live.some(x => x.unit.hard) || v.own.some(o => o.load && o.load.hard), st = i === 0 && !S.whoopWait ? strainOn(k) : null;
+    const hard = live.some(x => x.unit.hard) || v.own.some(o => o.load && o.load.hard), st = k <= t && !S.whoopWait ? strainOn(k) : null;
     const load = mins[i] ? '<span class="pn-load" title="Belastung"><i style="width:' + Math.round(mins[i] / maxMin * 100) + '%" class="' + (hard ? 'hard' : 'easy') + '"></i></span><small class="pn-lt">' + (st != null ? 'Strain ' + r1(st) + ' · ' : '') + '≈ ' + mins[i] + ' min' + (hard ? ' · hart' : '') + '</small>' : (st != null ? '<small class="pn-lt">Strain ' + r1(st) + '</small>' : '');
-    h += '<div class="pn-day' + (isOpen ? ' open' : '') + (i === 0 ? ' today' : '') + (i === 0 && zn ? ' zoned' : '') + '" data-day="' + k + '" style="--stripe:' + stripe + (i === 0 && zn ? ';--zone:' + ZONE_RGB[zn] : '') + '"><button type="button" class="pn-dh" data-a="dopen" data-k="' + k + '" aria-expanded="' + isOpen + '"><span class="pn-dw"><b>' + (i === 0 ? 'Heute' : i === 1 ? 'Morgen' : P.WD[P.wdOf(k)]) + '</b><small>' + (i < 2 ? P.WD[P.wdOf(k)] + ' ' : '') + k.slice(8, 10) + '.' + k.slice(5, 7) + '.</small></span><span class="pn-mid"><span class="pn-sum">' + daySum(v) + '</span>' + load + '</span><span class="pn-chev" aria-hidden="true">' + (isOpen ? '▾' : '▸') + '</span></button>' + (isOpen ? dayPanel(k) : '') + '</div>';
+    h += '<div class="pn-day' + (isOpen ? ' open' : '') + (isT ? ' today' : '') + (k < t ? ' past' : '') + (isT && zn ? ' zoned' : '') + '" data-day="' + k + '" style="--stripe:' + stripe + (isT && zn ? ';--zone:' + ZONE_RGB[zn] : '') + '"><button type="button" class="pn-dh" data-a="dopen" data-k="' + k + '" aria-expanded="' + isOpen + '"><span class="pn-dw"><b>' + (isT ? 'Heute' : k === P.addDays(t, 1) ? 'Morgen' : k === P.addDays(t, -1) ? 'Gestern' : P.WD[P.wdOf(k)]) + '</b><small>' + (Math.abs(i - keys.indexOf(t)) < 2 ? P.WD[P.wdOf(k)] + ' ' : '') + k.slice(8, 10) + '.' + k.slice(5, 7) + '.</small></span><span class="pn-mid"><span class="pn-sum">' + daySum(v) + '</span>' + load + '</span><span class="pn-chev" aria-hidden="true">' + (isOpen ? '▾' : '▸') + '</span></button>' + (isOpen ? dayPanel(k) : '') + '</div>';
   }
   h += '</div>';
   if (!S.seeded && S.cur.from) h += '<div class="mu pn-foot">Plan gilt seit ' + fmtD(S.cur.from) + ' · ' + S.versions.length + ' ' + (S.versions.length === 1 ? 'Version' : 'Versionen') + ' · Einheit antippen zeigt die Übungen</div>';
@@ -414,6 +420,8 @@ function act(a, b) {
   if (DAY_ACTS.includes(a)) return dayAct(a, b);
   const p = S.draft, d = +b.dataset.d, si = +b.dataset.s, i = +b.dataset.i, u = S.unit && p && P.unitById(p, S.unit);
   switch (a) {
+    case 'earlier': S.back = Math.min(8, S.back + 1); break;
+    case 'earlier0': S.back = 0; break;
     case 'dopen': { const cur = S.open === undefined ? defaultOpen() : S.open; S.open = cur === b.dataset.k ? null : b.dataset.k; if (S.adj && S.adj !== S.open) S.adj = null; break }
     case 'uex': { const key = b.dataset.k + '|' + b.dataset.u; if (S.ux.has(key)) S.ux.delete(key); else S.ux.add(key); break }
     case 'adj': S.adj = S.adj === b.dataset.k ? null : b.dataset.k; break;
